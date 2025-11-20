@@ -422,26 +422,68 @@
         }
 
         // --- CARRITO ---
+       // --- CARRITO CON VALIDACIÓN DE STOCK PREVIA ---
         function agregarAlCarrito(e) {
             e.preventDefault();
-            const idProd = parseInt(document.getElementById('venta-producto').value);
-            const itemInv = inventarioGlobal.find(p => p.ID === idProd);
-            const cantidad = parseInt(document.getElementById('venta-cantidad').value);
-            const precioUnit = parsearMoneda(document.getElementById('venta-precio').value);
-
-            if(!itemInv || cantidad <= 0) return;
             
-            const existente = carritoCompras.find(c => c.ID_Producto === idProd);
-            if(existente) {
-                existente.Cantidad += cantidad;
-                existente.Precio_Venta_Real = precioUnit; 
-            } else {
-                carritoCompras.push({ ID_Producto: idProd, Producto: itemInv.Producto, Cantidad: cantidad, Precio_Venta_Real: precioUnit });
+            // 1. Obtener datos del formulario
+            const idProd = parseInt(document.getElementById('venta-producto').value);
+            const cantidadNueva = parseInt(document.getElementById('venta-cantidad').value);
+            const precioUnit = parsearMoneda(document.getElementById('venta-precio').value);
+            
+            // 2. Buscar el producto en el inventario (Stock Real)
+            const itemInv = inventarioGlobal.find(p => p.ID === idProd);
+
+            // Validaciones básicas
+            if(!itemInv) return Swal.fire({icon: 'error', title: 'Error', text: 'Selecciona un producto válido'});
+            if(isNaN(cantidadNueva) || cantidadNueva <= 0) return Swal.fire({icon: 'warning', title: 'Cantidad inválida', text: 'Ingresa una cantidad mayor a 0'});
+
+            // 3. Verificar si ya existe en el carrito para sumar cantidades
+            const itemEnCarrito = carritoCompras.find(c => c.ID_Producto === idProd);
+            const cantidadEnCarrito = itemEnCarrito ? itemEnCarrito.Cantidad : 0;
+
+            // 4. LÓGICA CRÍTICA: (Lo que ya tengo en carrito + Lo que quiero agregar) vs (Stock Real)
+            const totalRequerido = cantidadEnCarrito + cantidadNueva;
+
+            if (totalRequerido > itemInv.Cantidad) {
+                // Cálculo de cuántos quedan disponibles para agregar
+                const disponiblesParaAgregar = itemInv.Cantidad - cantidadEnCarrito;
+                
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Stock Insuficiente',
+                    html: `
+                        Stock Total: <b>${itemInv.Cantidad}</b><br>
+                        En Carrito: <b>${cantidadEnCarrito}</b><br>
+                        Intentas agregar: <b>${cantidadNueva}</b><br><br>
+                        <span class="text-red-600 font-bold">Solo puedes agregar ${disponiblesParaAgregar} más.</span>
+                    `,
+                    confirmButtonColor: '#dc2626'
+                });
+                return; // DETIENE LA FUNCIÓN AQUÍ
             }
+            
+            // 5. Si pasa la validación, agregamos o actualizamos
+            if(itemEnCarrito) {
+                itemEnCarrito.Cantidad += cantidadNueva;
+                itemEnCarrito.Precio_Venta_Real = precioUnit; 
+            } else {
+                carritoCompras.push({ 
+                    ID_Producto: idProd, 
+                    Producto: itemInv.Producto, 
+                    Cantidad: cantidadNueva, 
+                    Precio_Venta_Real: precioUnit 
+                });
+            }
+            
             renderizarCarrito();
+            
+            // Limpiar campo cantidad pero dejar precio por si quiere agregar otro
             document.getElementById('venta-cantidad').value = "";
-            const Toast = Swal.mixin({toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true});
-            Toast.fire({icon: 'success', title: 'Agregado al carrito'});
+            
+            // Alerta discreta de éxito (Toast)
+            const Toast = Swal.mixin({toast: true, position: 'top-end', showConfirmButton: false, timer: 2000, timerProgressBar: true});
+            Toast.fire({icon: 'success', title: 'Producto agregado'});
         }
 
         function renderizarCarrito() {
