@@ -8,8 +8,8 @@ from datetime import datetime
 app = Flask(__name__)
 ARCHIVO = "base_datos_pami.xlsx"
 
-# --- CONFIGURACIÓN DE COLUMNAS ---
-COLS_PRODUCTOS = ["ID", "Producto", "Cantidad", "Costo_Compra", "Precio_Venta_Sugerido"]
+# --- CONFIGURACIÓN DE COLUMNAS (Agregamos "Imagen") ---
+COLS_PRODUCTOS = ["ID", "Producto", "Cantidad", "Costo_Compra", "Precio_Venta_Sugerido", "Imagen"]
 COLS_VENTAS = ["ID_Venta", "Fecha", "ID_Producto", "Producto", "Cantidad", "Precio_Venta_Real", "Total_Venta", "Ganancia", "Cliente", "Direccion"]
 
 # --- UTILIDADES ---
@@ -17,7 +17,8 @@ def limpiar_para_json(df):
     """Convierte datos extraños de Excel a tipos nativos de Python"""
     df = df.replace([np.inf, -np.inf], 0)
     
-    for col in ["Producto", "Cliente", "Direccion", "Fecha"]:
+    # Agregamos "Imagen" a las columnas de texto
+    for col in ["Producto", "Cliente", "Direccion", "Fecha", "Imagen"]:
         if col in df.columns: df[col] = df[col].fillna("")
 
     cols_num = ["Cantidad", "Costo_Compra", "Precio_Venta_Sugerido", "Precio_Venta_Real", "Total_Venta", "Ganancia", "ID", "ID_Producto", "ID_Venta"]
@@ -43,7 +44,8 @@ def asegurar_excel():
                 df = pd.read_excel(ARCHIVO, sheet_name=nombre, engine='openpyxl')
                 for col in cols:
                     if col not in df.columns:
-                        df[col] = 0 if "Producto" not in col and "Fecha" not in col and "Cliente" not in col else ""
+                        # Si falta la columna Imagen, la creamos vacía
+                        df[col] = 0 if col in ["Cantidad", "Costo_Compra", "Precio_Venta_Sugerido", "Total_Venta", "Ganancia"] else ""
                         cambios = True
                 dict_df[nombre] = df
             else:
@@ -220,11 +222,10 @@ def api_editar_venta():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
-# --- REPORTES CON FILTRO DE FECHAS ---
+# --- REPORTES ---
 @app.route("/api/reportes")
 def reportes():
     try:
-        # Obtener fechas del filtro (query params)
         fecha_inicio = request.args.get('fecha_inicio')
         fecha_fin = request.args.get('fecha_fin')
 
@@ -233,32 +234,37 @@ def reportes():
         
         res = { "total_ingresos": 0, "total_ganancia": 0, "ventas_totales": 0, "top_productos": [], "valor_inventario": 0 }
         
-        # 1. Valor inventario (no depende de fechas, es el estado actual)
         if not df_p.empty:
             res["valor_inventario"] = float((df_p["Cantidad"] * df_p["Costo_Compra"]).sum())
             
-        # 2. Filtrado de Ventas por fecha
         if not df_v.empty:
-            # Convertir columna fecha a datetime
             df_v['Fecha_dt'] = pd.to_datetime(df_v['Fecha'], errors='coerce')
-            
-            # Aplicar filtros si existen
             if fecha_inicio:
-                fi = pd.to_datetime(fecha_inicio)
-                df_v = df_v[df_v['Fecha_dt'] >= fi]
-            
+                df_v = df_v[df_v['Fecha_dt'] >= pd.to_datetime(fecha_inicio)]
             if fecha_fin:
-                # Ajustamos fecha fin para que incluya todo el día (23:59:59)
                 ff = pd.to_datetime(fecha_fin) + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
                 df_v = df_v[df_v['Fecha_dt'] <= ff]
 
-            # Cálculos finales
             res["total_ingresos"] = float(df_v["Total_Venta"].sum())
             res["total_ganancia"] = float(df_v["Ganancia"].sum())
             res["ventas_totales"] = int(len(df_v))
             
+            # Top productos con IMAGEN
+            # 1. Agrupar ventas
             top = df_v.groupby("Producto")["Cantidad"].sum().sort_values(ascending=False).head(5).reset_index()
-            res["top_productos"] = top.to_dict(orient="records")
+            # 2. Convertir a dict para poder editar
+            top_dict = top.to_dict(orient="records")
+            # 3. Buscar la imagen en df_p para cada producto del top
+            for item in top_dict:
+                # Buscamos el producto en el inventario para sacar su foto
+                prod_row = df_p[df_p["Producto"] == item["Producto"]]
+                if not prod_row.empty:
+                    # Obtenemos la URL de la imagen (si existe)
+                    item["Imagen"] = str(prod_row.iloc[0].get("Imagen", ""))
+                else:
+                    item["Imagen"] = ""
+
+            res["top_productos"] = top_dict
             
         return jsonify(res)
     except Exception as e:
