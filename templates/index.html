@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
     
     <style>
@@ -33,25 +34,25 @@
 
         /* Sidebar Mobile Transition */
         #sidebar { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Ajuste Z-Index para SweetAlert */
+        .swal2-container { z-index: 10000 !important; }
     </style>
 </head>
 <body class="h-screen flex flex-col md:flex-row overflow-hidden text-slate-800 bg-slate-100">
 
-    <!-- OVERLAY PARA MOVIL (Fondo oscuro al abrir menú) -->
     <div id="mobile-overlay" onclick="toggleMenu()" class="fixed inset-0 bg-black/50 z-20 hidden md:hidden backdrop-blur-sm transition-opacity opacity-0"></div>
 
-    <!-- SIDEBAR (Menú Lateral) -->
     <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-72 bg-white  flex flex-col transform -translate-x-full md:translate-x-0 md:static shadow-2xl md:shadow-none h-full">
         <div class="p-1 flex items-center justify-between">
              <div class="p-6 flex items-center">
-            <div class="w-12 h-12 p-1 bg-gradient-to-br from-white-600 to-red-700 rounded-xl flex items-center justify-center text-white font-bold text-2xl mr-3 shadow-lg shadow-red-200"><img src="{{ url_for('static', filename='logo.png') }}"></div>
+            <div class="w-12 h-12 p-1 bg-gradient-to-br from-white-600 to-red-700 rounded-xl flex items-center justify-center text-white font-bold text-2xl mr-3 shadow-lg shadow-red-200"><img src="{{ url_for('static', filename='logo.png') }}" onerror="this.style.display='none'"></div>
             <div>
                 <h1 class="text-2xl font-bold text-slate-800 tracking-tight leading-none">PAMI</h1>
                 <p class="text-xs text-slate-400 font-medium mt-1">Gestión Inteligente</p>
             </div>
         </div>
         
-            <!-- Botón cerrar menú en móvil -->
             <button onclick="toggleMenu()" class="md:hidden text-slate-400 hover:text-red-500 p-2"><i class="fas fa-times text-xl"></i></button>
         </div>
         
@@ -78,10 +79,8 @@
         </div>
     </aside>
 
-    <!-- CONTENIDO PRINCIPAL -->
     <main class="flex-1 flex flex-col h-full w-full relative overflow-hidden">
         
-        <!-- HEADER MÓVIL -->
         <header class="md:hidden bg-white px-4 py-3 shadow-sm flex justify-between items-center z-10 border-b border-slate-200">
             <div class="flex items-center gap-3">
                 <button onclick="toggleMenu()" class="text-slate-600 p-2 -ml-2 hover:bg-slate-50 rounded-lg active:bg-slate-100">
@@ -92,13 +91,10 @@
             <div class="w-8 h-8 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-xs font-bold">A</div>
         </header>
 
-        <!-- ÁREA SCROLLABLE -->
         <div class="flex-1 overflow-y-auto scroll-smooth bg-slate-100/50 p-3 md:p-6 lg:p-8">
-            <div class="max-w-7xl mx-auto pb-20 md:pb-0"> <!-- Padding bottom extra para móvil -->
+            <div class="max-w-7xl mx-auto pb-20 md:pb-0"> 
                 
-                <!-- VISTA: DASHBOARD -->
                 <div id="view-dashboard" class="fade-in block space-y-4 md:space-y-6">
-                    <!-- Header Dashboard -->
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 md:p-5 rounded-2xl shadow-sm border border-slate-200/60">
                         <div>
                             <h2 class="text-xl md:text-2xl font-bold text-slate-800">Resumen</h2>
@@ -117,7 +113,6 @@
                         </div>
                     </div>
 
-                    <!-- KPIs Grid -->
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
                         <div class="card p-5 border-t-4 border-red-500 relative group hover:shadow-md transition-shadow">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ingresos</p>
@@ -141,7 +136,6 @@
                     </div>
                     </div>
 
-                    <!-- Gráfica y Tabla -->
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
                         <div class="lg:col-span-2 card p-4 md:p-6 flex flex-col">
                             <h3 class="text-base md:text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-chart-area text-red-500"></i> Tendencia</h3>
@@ -150,7 +144,7 @@
                             </div>
                         </div>
                         <div class="card p-4 md:p-6 flex flex-col h-full">
-                            <h3 class="text-base md:text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-crown text-yellow-500"></i> Top Productos (MAS VENDIDOS)</h3>
+                            <h3 class="text-base md:text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-crown text-yellow-500"></i> Top Productos</h3>
                             <div class="flex-1 overflow-x-auto">
                                 <table class="w-full text-left min-w-[200px]">
                                     <tbody id="tabla-top-productos" class="text-xs md:text-sm divide-y divide-slate-100"></tbody>
@@ -160,11 +154,9 @@
                     </div>
                 </div>
 
-                <!-- VISTA: VENTAS (CARRITO) -->
                 <div id="view-ventas" class="hidden fade-in space-y-4 md:space-y-6">
                     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
                         
-                        <!-- Selector de Producto -->
                         <div class="lg:col-span-1 space-y-4 md:space-y-6">
                             <div class="card p-4 md:p-6 border-l-4 border-red-600">
                                 <h3 class="text-base md:text-lg font-bold text-slate-800 mb-4">Agregar al Carrito</h3>
@@ -184,7 +176,6 @@
                                 </form>
                             </div>
                             
-                            <!-- Previsualización Mobile-Friendly -->
                             <div class="card bg-slate-800 text-white p-4 md:p-6 relative overflow-hidden min-h-[180px] md:min-h-[250px] flex flex-row md:flex-col items-center gap-4">
                                 <div class="absolute top-0 right-0 -mr-10 -mt-10 w-40 h-40 bg-red-600 rounded-full opacity-20 blur-3xl"></div>
                                 
@@ -203,7 +194,6 @@
                             </div>
                         </div>
 
-                        <!-- Carrito -->
                         <div class="lg:col-span-2 space-y-4 md:space-y-6 flex flex-col h-full">
                             <div class="card p-4 md:p-6 flex-1 flex flex-col">
                                 <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
@@ -248,7 +238,6 @@
                         </div>
                     </div>
 
-                    <!-- Historial -->
                     <div class="card p-4 md:p-6">
                         <div class="flex justify-between items-center mb-4">
                             <h3 class="text-base md:text-lg font-bold text-slate-800">Últimas Ventas</h3>
@@ -263,7 +252,6 @@
                     </div>
                 </div>
 
-                <!-- VISTA: INVENTARIO -->
                 <div id="view-inventario" class="hidden fade-in space-y-4 md:space-y-6">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div>
@@ -276,7 +264,7 @@
                     </div>
                     <div class="card overflow-hidden border border-slate-200">
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs md:text-sm min-w-[700px]"> <!-- Min-width para forzar scroll horizontal en móvil -->
+                            <table class="w-full text-left text-xs md:text-sm min-w-[700px]"> 
                                 <thead class="bg-slate-50 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
                                     <tr>
                                         <th class="p-3 md:p-4 w-16 text-center"><i class="fas fa-image"></i></th>
@@ -296,11 +284,8 @@
         </div>
     </main>
 
-    <!-- MODAL PRODUCTO -->
     <div id="modal-producto" class="fixed inset-0 z-50 hidden">
-        <!-- Backdrop -->
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onclick="cerrarModal('modal-producto')"></div>
-        <!-- Contenido -->
         <div class="absolute inset-x-0 bottom-0 md:inset-0 md:flex md:items-center md:justify-center pointer-events-none">
             <div class="bg-white w-full md:w-[450px] rounded-t-2xl md:rounded-2xl shadow-2xl pointer-events-auto transform transition-transform duration-300 flex flex-col max-h-[90vh]">
                 <div class="p-5 border-b border-slate-100 flex justify-between items-center">
@@ -310,8 +295,6 @@
                 <div class="p-5 overflow-y-auto">
                     <form id="form-producto" onsubmit="guardarProducto(event)" class="space-y-4">
                         <input type="hidden" id="prod-id">
-                        
-                        <!-- Imagen Preview -->
                         <div>
                             <label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Imagen</label>
                             <div class="flex gap-3">
@@ -325,15 +308,12 @@
                                 </div>
                             </div>
                         </div>
-
                         <div><label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Nombre</label><input type="text" id="prod-nombre" class="w-full border border-slate-200 p-3 rounded-lg text-sm outline-none focus:border-red-500 font-medium" required placeholder="Ej: Camiseta Roja"></div>
-                        
                         <div class="grid grid-cols-2 gap-4">
                             <div><label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Stock</label><input type="number" id="prod-cantidad" class="w-full border border-slate-200 p-3 rounded-lg text-sm outline-none focus:border-red-500 font-mono" required></div>
                             <div><label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Costo ($)</label><input type="text" id="prod-costo" class="w-full border border-slate-200 p-3 rounded-lg text-sm outline-none focus:border-red-500 font-mono" oninput="formatearMoneda(this)" required></div>
                         </div>
                         <div><label class="text-[10px] font-bold text-slate-400 uppercase block mb-1">Precio Venta ($)</label><input type="text" id="prod-precio" class="w-full border border-slate-200 p-3 rounded-lg text-sm outline-none focus:border-red-500 font-mono font-bold text-slate-700" oninput="formatearMoneda(this)" required></div>
-                        
                         <div class="pt-2">
                             <button type="submit" class="w-full btn-primary py-3.5 rounded-xl font-bold shadow-lg text-sm">Guardar Producto</button>
                         </div>
@@ -343,7 +323,6 @@
         </div>
     </div>
 
-    <!-- MODAL EDITAR VENTA -->
     <div id="modal-editar-venta" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
         <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6">
             <h3 class="text-lg font-bold text-slate-800 mb-4">Editar Info Venta</h3>
@@ -360,27 +339,30 @@
         </div>
     </div>
 
-    <!-- JS LÓGICA -->
     <script>
         let inventarioGlobal = [];
         let chartInstancia = null;
         let carritoCompras = []; 
 
-        // --- UI HELPERS ---
+        // --- CONFIGURACIÓN SWEETALERT COMÚN ---
+        const swalParams = {
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Aceptar',
+            cancelButtonText: 'Cancelar'
+        };
+
         function toggleMenu() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('mobile-overlay');
-            
             if (sidebar.classList.contains('-translate-x-full')) {
-                // Abrir
                 sidebar.classList.remove('-translate-x-full');
                 overlay.classList.remove('hidden');
-                setTimeout(() => overlay.classList.remove('opacity-0'), 10); // Fade in
+                setTimeout(() => overlay.classList.remove('opacity-0'), 10);
             } else {
-                // Cerrar
                 sidebar.classList.add('-translate-x-full');
                 overlay.classList.add('opacity-0');
-                setTimeout(() => overlay.classList.add('hidden'), 300); // Esperar animación
+                setTimeout(() => overlay.classList.add('hidden'), 300);
             }
         }
 
@@ -397,15 +379,11 @@
                 btn.classList.replace('tab-active', 'tab-inactive');
                 btn.classList.remove('bg-red-50', 'text-red-600');
             });
-            
             document.getElementById('view-' + tabName).classList.remove('hidden');
             const activeBtn = document.getElementById('btn-' + tabName);
             activeBtn.classList.replace('tab-inactive', 'tab-active');
             activeBtn.classList.add('bg-red-50', 'text-red-600');
-            
-            // Scroll al top
             window.scrollTo(0,0);
-
             if(tabName === 'dashboard') cargarReportes();
             if(tabName === 'inventario') cargarInventario();
             if(tabName === 'ventas') { cargarInventarioParaVenta(); cargarHistorialVentas(); }
@@ -416,12 +394,10 @@
             const fecha = new Date().toLocaleString('es-CO');
             const ticketContainer = document.createElement('div');
             ticketContainer.style.cssText = "position:absolute;top:-9999px;left:-9999px;width:320px;background:#fff;font-family:'Courier New',monospace;padding:15px;border:1px solid #eee;";
-            
             let itemsHtml = '';
             items.forEach(item => {
                 itemsHtml += `<tr><td style="padding-top:5px;">${item.Cantidad}</td><td>${item.Producto}</td><td style="text-align:right;">$${parseFloat(item.Total_Venta).toLocaleString('es-CO')}</td></tr>`;
             });
-
             ticketContainer.innerHTML = `
                 <div style="text-align:center;"><h2 style="margin:0;font-size:22px;font-weight:bold;">PAMI STORE</h2><p style="margin:5px 0;font-size:14px;">NIT: 900.123.456-7<br>Tel: 300 123 4567</p></div>
                 <div style="border-top:2px dashed #000;margin:12px 0;"></div>
@@ -431,7 +407,6 @@
                 <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:bold;margin-top:5px;"><span>TOTAL:</span><span>$${parseFloat(total).toLocaleString('es-CO')}</span></div>
                 <div style="text-align:center;margin-top:15px;"><p>¡Gracias por su compra!</p></div>
             `;
-            
             document.body.appendChild(ticketContainer);
             html2canvas(ticketContainer, { scale: 2, backgroundColor: null }).then(canvas => {
                 const link = document.createElement('a');
@@ -463,9 +438,10 @@
             } else {
                 carritoCompras.push({ ID_Producto: idProd, Producto: itemInv.Producto, Cantidad: cantidad, Precio_Venta_Real: precioUnit });
             }
-            
             renderizarCarrito();
             document.getElementById('venta-cantidad').value = "";
+            const Toast = Swal.mixin({toast: true, position: 'top-end', showConfirmButton: false, timer: 3000, timerProgressBar: true});
+            Toast.fire({icon: 'success', title: 'Agregado al carrito'});
         }
 
         function renderizarCarrito() {
@@ -489,7 +465,6 @@
                 const subtotal = item.Cantidad * item.Precio_Venta_Real;
                 totalGlobal += subtotal;
                 totalItems += item.Cantidad;
-                
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-50 transition-colors group">
                         <td class="p-3 font-medium text-slate-700">${item.Producto}</td>
@@ -508,7 +483,7 @@
         function eliminarDelCarrito(index) { carritoCompras.splice(index, 1); renderizarCarrito(); }
 
         async function procesarVentaCarrito() {
-            if(carritoCompras.length === 0) return alert("El carrito está vacío");
+            if(carritoCompras.length === 0) return Swal.fire({icon: 'warning', title: 'Carrito Vacío', text: 'Agrega productos antes de vender.', confirmButtonColor: swalParams.confirmButtonColor});
             
             const data = {
                 carrito: carritoCompras,
@@ -520,24 +495,35 @@
             const result = await res.json();
             
             if(res.ok) {
-                if(confirm("✅ Venta Exitosa. ¿Descargar Ticket?")) imprimirTicketCarrito(result.items, result.ticket_ref, result.total_global, data.cliente);
+                Swal.fire({
+                    title: '¡Venta Exitosa!',
+                    text: "¿Deseas descargar el ticket?",
+                    icon: 'success',
+                    showCancelButton: true,
+                    confirmButtonColor: swalParams.confirmButtonColor,
+                    cancelButtonColor: swalParams.cancelButtonColor,
+                    confirmButtonText: '<i class="fas fa-print"></i> Sí, Descargar',
+                    cancelButtonText: 'No, Cerrar'
+                }).then((swalRes) => {
+                    if (swalRes.isConfirmed) {
+                        imprimirTicketCarrito(result.items, result.ticket_ref, result.total_global, data.cliente);
+                    }
+                });
+
                 carritoCompras = [];
                 renderizarCarrito();
                 document.getElementById('venta-cliente').value = "";
                 document.getElementById('venta-direccion').value = "";
                 cargarInventarioParaVenta(); 
                 cargarHistorialVentas();
-                
-                // Reset visual de producto
                 document.getElementById('info-img-container').classList.add('hidden');
                 document.getElementById('info-placeholder').classList.remove('hidden');
                 document.getElementById('info-placeholder-text').innerText = "Selecciona";
             } else {
-                alert("❌ " + result.error);
+                Swal.fire({ icon: 'error', title: 'Error en la venta', text: result.error, confirmButtonColor: swalParams.confirmButtonColor });
             }
         }
 
-        // --- CARGA Y RENDERIZADO ---
         function actualizarGrafica(fechas, valores) {
             const ctx = document.getElementById('ventasChart').getContext('2d');
             if (chartInstancia) chartInstancia.destroy();
@@ -561,7 +547,6 @@
                 let url = `/api/reportes?t=${new Date().getTime()}` + (inicio ? `&fecha_inicio=${inicio}` : '') + (fin ? `&fecha_fin=${fin}` : '');
                 const res = await fetch(url);
                 const data = await res.json();
-                // FIX: Usar 2 decimales fijos para evitar RangeError
                 const fmt = (num) => '$' + (parseFloat(num) || 0).toLocaleString('es-CO', {minimumFractionDigits: 0, maximumFractionDigits: 0}); 
 
                 document.getElementById('kpi-ingresos').innerText = fmt(data.total_ingresos);
@@ -602,7 +587,6 @@
             });
         }
 
-        // --- CRUD BASICO ---
         function editarProducto(id) {
             const item = inventarioGlobal.find(p => p.ID === id);
             if(!item) return;
@@ -642,9 +626,9 @@
             };
             await fetch('/api/inventario', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
             cerrarModal('modal-producto'); cargarInventario();
+            Swal.fire({icon: 'success', title: 'Guardado', timer: 1500, showConfirmButton: false});
         }
 
-        // --- HELPERS VENTAS ---
         async function cargarInventarioParaVenta() {
             const res = await fetch('/api/inventario'); const data = await res.json(); inventarioGlobal = data;
             const sel = document.getElementById('venta-producto'); sel.innerHTML = '<option value="">Seleccione...</option>';
@@ -675,8 +659,6 @@
         async function cargarHistorialVentas() {
             const res = await fetch('/api/ventas'); const data = await res.json();
             const tbody = document.getElementById('tabla-historial-ventas'); tbody.innerHTML = '';
-            // Agrupar visualmente las ventas masivas es complejo, aqui mostramos items individuales pero con boton de ticket inteligente
-            // Limitamos a las ultimas 20 para no saturar movil
             data.slice(0, 20).forEach(v => {
                 tbody.innerHTML += `
                     <tr class="hover:bg-slate-50 transition-colors">
@@ -692,20 +674,47 @@
             });
         }
 
-        // Modales y Utilidades
-        async function borrarProducto(id) { if(confirm("¿Borrar?")) { await fetch('/api/borrar_producto', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ID: id})}); cargarInventario(); } }
-        async function borrarVenta(id) { if(confirm("¿Borrar?")) { await fetch('/api/borrar_venta', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ID_Venta: id})}); cargarHistorialVentas(); } }
+        // Modales y Utilidades SweetAlert
+        function borrarProducto(id) { 
+            Swal.fire({
+                title: '¿Estás seguro?', text: "No podrás revertir esta acción", icon: 'warning',
+                showCancelButton: true, confirmButtonColor: swalParams.confirmButtonColor, cancelButtonColor: swalParams.cancelButtonColor,
+                confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    await fetch('/api/borrar_producto', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ID: id})}); 
+                    cargarInventario();
+                    Swal.fire({title:'Eliminado', icon:'success', timer: 1000, showConfirmButton: false});
+                }
+            });
+        }
+
+        function borrarVenta(id) { 
+            Swal.fire({
+                title: '¿Eliminar Venta?', text: "Se restaurará el stock del producto", icon: 'warning',
+                showCancelButton: true, confirmButtonColor: swalParams.confirmButtonColor, cancelButtonColor: swalParams.cancelButtonColor,
+                confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    await fetch('/api/borrar_venta', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ID_Venta: id})}); 
+                    cargarHistorialVentas();
+                    Swal.fire({title:'Eliminada', icon:'success', timer: 1000, showConfirmButton: false});
+                }
+            });
+        }
+
         async function guardarEdicionVenta(e) {
             e.preventDefault();
             const data = { ID_Venta: document.getElementById('edit-venta-id').value, Cliente: document.getElementById('edit-venta-cliente').value, Direccion: document.getElementById('edit-venta-direccion').value, Precio_Venta_Real: parsearMoneda(document.getElementById('edit-venta-precio').value) };
             await fetch('/api/editar_venta', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
             cerrarModal('modal-editar-venta'); cargarHistorialVentas();
+            Swal.fire({icon: 'success', title: 'Venta Actualizada', timer: 1500, showConfirmButton: false});
         }
+        
         function abrirModalProducto() { document.getElementById('form-producto').reset(); document.getElementById('modal-producto').classList.remove('hidden'); previewImagen(""); }
         function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
         function limpiarFiltros() { document.getElementById('filtro-inicio').value=''; document.getElementById('filtro-fin').value=''; cargarReportes(); }
 
-        // Init
         setInterval(() => { document.getElementById('reloj').innerText = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}); }, 1000);
         cargarReportes();
     </script>
