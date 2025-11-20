@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Inventario</title>
+  <style>
+    body { font-family: Arial, sans-serif; }
+    table { border-collapse: collapse; width: 70%; margin: 20px auto; }
+    th, td { border: 1px solid #000; padding: 8px; text-align: center; }
+    th { background: #ddd; }
+    td[contenteditable="true"] { background: #f9f9f9; }
+    .botones { text-align: center; margin: 20px; }
+    button { margin: 5px; padding: 10px 15px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2 style="text-align:center;">Inventario Editable</h2>
+  <table id="tabla">
+    <thead>
+      <tr>
+        <th>Producto</th>
+        <th>Cantidad</th>
+        <th>Precio</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="botones">
+    <button onclick="agregarFila()">➕ Agregar Producto</button>
+    <button onclick="guardar()">💾 Guardar Cambios</button>
+  </div>
+
+  <script>
+    // Cargar inventario desde Flask
+    fetch("/inventario")
+      .then(res => res.json())
+      .then(data => {
+        const tbody = document.querySelector("#tabla tbody");
+        data.forEach(item => {
+          let row = `
+            <tr>
+              <td contenteditable="true">${item.Producto}</td>
+              <td contenteditable="true">${item.Cantidad}</td>
+              <td contenteditable="true">${item.Precio}</td>
+            </tr>`;
+          tbody.innerHTML += row;
+        });
+      });
+
+    // Agregar nueva fila vacía
+    function agregarFila() {
+      const tbody = document.querySelector("#tabla tbody");
+      let row = `
+        <tr>
+          <td contenteditable="true">Nuevo Producto</td>
+          <td contenteditable="true">0</td>
+          <td contenteditable="true">0</td>
+        </tr>`;
+      tbody.innerHTML += row;
+    }
+
+    // Guardar inventario
+    function guardar() {
+      const rows = document.querySelectorAll("#tabla tbody tr");
+      let datos = [];
+      rows.forEach(r => {
+        let producto = r.children[0].innerText;
+        let cantidad = r.children[1].innerText;
+        let precio = r.children[2].innerText;
+        datos.push({Producto: producto, Cantidad: cantidad, Precio: precio});
+      });
+
+      fetch("/guardar", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(datos)
+      })
+      .then(res => res.json())
+      .then(resp => alert(resp.mensaje));
+    }
+  </script>
+</body>
+</html>
