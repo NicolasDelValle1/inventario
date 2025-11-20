@@ -41,9 +41,9 @@
     <div id="mobile-overlay" onclick="toggleMenu()" class="fixed inset-0 bg-black/50 z-20 hidden md:hidden backdrop-blur-sm transition-opacity opacity-0"></div>
 
     <!-- SIDEBAR (Menú Lateral) -->
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-72 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full md:translate-x-0 md:static shadow-2xl md:shadow-none h-full">
-        <div class="p-1 flex items-center justify-between border-b border-slate-100">
-             <div class="p-6 flex items-center border-b border-slate-100">
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-72 bg-white  flex flex-col transform -translate-x-full md:translate-x-0 md:static shadow-2xl md:shadow-none h-full">
+        <div class="p-1 flex items-center justify-between">
+             <div class="p-6 flex items-center">
             <div class="w-12 h-12 p-1 bg-gradient-to-br from-white-600 to-red-700 rounded-xl flex items-center justify-center text-white font-bold text-2xl mr-3 shadow-lg shadow-red-200"><img src="{{ url_for('static', filename='logo.png') }}"></div>
             <div>
                 <h1 class="text-2xl font-bold text-slate-800 tracking-tight leading-none">PAMI</h1>
@@ -121,22 +121,22 @@
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
                         <div class="card p-5 border-t-4 border-red-500 relative group hover:shadow-md transition-shadow">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ingresos</p>
-                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1"><p class="text-1xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-ingresos">$0</p></div>
+                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1"><p class="text-2xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-ingresos">$0</p></div>
                         <i class="fas fa-dollar-sign absolute right-4 top-4 text-red-500 bg-red-50 p-2 rounded-full"></i>
                     </div>
                     <div class="card p-5 border-t-4 border-emerald-500 relative group hover:shadow-md transition-shadow">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ganancia</p>
-                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1"><p class="text-1xl font-mono font-bold text-emerald-600 whitespace-nowrap" id="kpi-ganancia">$0</p></div>
+                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1"><p class="text-2xl font-mono font-bold text-emerald-600 whitespace-nowrap" id="kpi-ganancia">$0</p></div>
                         <i class="fas fa-coins absolute right-4 top-4 text-emerald-500 bg-emerald-50 p-2 rounded-full"></i>
                     </div>
                     <div class="card p-5 border-t-4 border-blue-500 relative group hover:shadow-md transition-shadow">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ventas</p>
-                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1"><p class="text-1xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-ventas">0</p></div>
+                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1"><p class="text-2xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-ventas">0</p></div>
                         <i class="fas fa-receipt absolute right-4 top-4 text-blue-500 bg-blue-50 p-2 rounded-full"></i>
                     </div>
                     <div class="card p-5 border-t-4 border-orange-400 relative group hover:shadow-md transition-shadow">
                         <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Inventario</p>
-                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1"><p class="text-1xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-bodega">$0</p></div>
+                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1"><p class="text-2xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-bodega">$0</p></div>
                         <i class="fas fa-warehouse absolute right-4 top-4 text-orange-500 bg-orange-50 p-2 rounded-full"></i>
                     </div>
                     </div>
@@ -150,7 +150,7 @@
                             </div>
                         </div>
                         <div class="card p-4 md:p-6 flex flex-col h-full">
-                            <h3 class="text-base md:text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-crown text-yellow-500"></i> Top Productos</h3>
+                            <h3 class="text-base md:text-lg font-bold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-crown text-yellow-500"></i> Top Productos (MAS VENDIDOS)</h3>
                             <div class="flex-1 overflow-x-auto">
                                 <table class="w-full text-left min-w-[200px]">
                                     <tbody id="tabla-top-productos" class="text-xs md:text-sm divide-y divide-slate-100"></tbody>
@@ -562,7 +562,7 @@
                 const res = await fetch(url);
                 const data = await res.json();
                 // FIX: Usar 2 decimales fijos para evitar RangeError
-                const fmt = (num) => '$' + (parseFloat(num) || 0).toLocaleString('es-CO', {minimumFractionDigits: 2, maximumFractionDigits: 2}); 
+                const fmt = (num) => '$' + (parseFloat(num) || 0).toLocaleString('es-CO', {minimumFractionDigits: 0, maximumFractionDigits: 0}); 
 
                 document.getElementById('kpi-ingresos').innerText = fmt(data.total_ingresos);
                 document.getElementById('kpi-ganancia').innerText = fmt(data.total_ganancia);
