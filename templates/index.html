@@ -1,84 +1,624 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>Inventario</title>
-  <style>
-    body { font-family: Arial, sans-serif; }
-    table { border-collapse: collapse; width: 70%; margin: 20px auto; }
-    th, td { border: 1px solid #000; padding: 8px; text-align: center; }
-    th { background: #ddd; }
-    td[contenteditable="true"] { background: #f9f9f9; }
-    .botones { text-align: center; margin: 20px; }
-    button { margin: 5px; padding: 10px 15px; cursor: pointer; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAMI | Sistema de Gestión</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Fuentes: Inter para texto, Roboto Mono para números grandes -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .font-mono { font-family: 'Roboto Mono', monospace; } /* Para cifras financieras */
+        
+        .tab-active { border-bottom: 3px solid #dc2626; color: #dc2626; font-weight: 600; background-color: #fef2f2; }
+        .tab-inactive { color: #64748b; }
+        .tab-inactive:hover { background-color: #f1f5f9; color: #334155; }
+        
+        .btn-primary { background-color: #dc2626; color: white; transition: all 0.2s; }
+        .btn-primary:hover { background-color: #b91c1c; transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(0); }
+
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); border: 1px solid #e2e8f0; }
+        
+        /* Animaciones */
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Scrollbar bonita */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
 </head>
-<body>
-  <h2 style="text-align:center;">Inventario Editable</h2>
-  <table id="tabla">
-    <thead>
-      <tr>
-        <th>Producto</th>
-        <th>Cantidad</th>
-        <th>Precio</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
+<body class="h-screen flex flex-col md:flex-row overflow-hidden text-slate-800">
 
-  <div class="botones">
-    <button onclick="agregarFila()">➕ Agregar Producto</button>
-    <button onclick="guardar()">💾 Guardar Cambios</button>
-  </div>
+    <!-- SIDEBAR -->
+    <aside class="w-full md:w-72 bg-white border-r border-slate-200 flex flex-col z-20 shadow-xl">
+        <div class="p-6 flex items-center border-b border-slate-100">
+            <div class="w-12 h-12 bg-gradient-to-br from-red-600 to-red-700 rounded-xl flex items-center justify-center text-white font-bold text-2xl mr-3 shadow-lg shadow-red-200">P</div>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800 tracking-tight leading-none">PAMI</h1>
+                <p class="text-xs text-slate-400 font-medium mt-1">Gestión Inteligente</p>
+            </div>
+        </div>
+        
+        <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
+            <button onclick="cambiarTab('dashboard')" id="btn-dashboard" class="w-full flex items-center space-x-3 px-4 py-4 rounded-xl transition-all tab-active">
+                <i class="fas fa-chart-pie w-6 text-lg"></i> <span class="font-medium">Panel Principal</span>
+            </button>
+            <button onclick="cambiarTab('ventas')" id="btn-ventas" class="w-full flex items-center space-x-3 px-4 py-4 rounded-xl transition-all tab-inactive">
+                <i class="fas fa-cash-register w-6 text-lg"></i> <span class="font-medium">Punto de Venta</span>
+            </button>
+            <button onclick="cambiarTab('inventario')" id="btn-inventario" class="w-full flex items-center space-x-3 px-4 py-4 rounded-xl transition-all tab-inactive">
+                <i class="fas fa-boxes w-6 text-lg"></i> <span class="font-medium">Inventario</span>
+            </button>
+        </nav>
 
-  <script>
-    // Cargar inventario desde Flask
-    fetch("/inventario")
-      .then(res => res.json())
-      .then(data => {
-        const tbody = document.querySelector("#tabla tbody");
-        data.forEach(item => {
-          let row = `
-            <tr>
-              <td contenteditable="true">${item.Producto}</td>
-              <td contenteditable="true">${item.Cantidad}</td>
-              <td contenteditable="true">${item.Precio}</td>
-            </tr>`;
-          tbody.innerHTML += row;
-        });
-      });
+        <div class="p-4 border-t border-slate-100">
+            <div class="bg-slate-50 rounded-xl p-4 flex items-center gap-3">
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <p class="text-xs font-semibold text-slate-500">Sistema en línea</p>
+            </div>
+        </div>
+    </aside>
 
-    // Agregar nueva fila vacía
-    function agregarFila() {
-      const tbody = document.querySelector("#tabla tbody");
-      let row = `
-        <tr>
-          <td contenteditable="true">Nuevo Producto</td>
-          <td contenteditable="true">0</td>
-          <td contenteditable="true">0</td>
-        </tr>`;
-      tbody.innerHTML += row;
-    }
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 overflow-y-auto bg-slate-50/50 relative">
+        
+        <!-- HEADER MÓVIL (Solo visible en pantallas pequeñas) -->
+        <div class="md:hidden bg-white p-4 shadow-sm flex justify-between items-center sticky top-0 z-10">
+            <span class="font-bold text-xl text-red-600">PAMI</span>
+            <button class="text-slate-500"><i class="fas fa-bars"></i></button>
+        </div>
 
-    // Guardar inventario
-    function guardar() {
-      const rows = document.querySelectorAll("#tabla tbody tr");
-      let datos = [];
-      rows.forEach(r => {
-        let producto = r.children[0].innerText;
-        let cantidad = r.children[1].innerText;
-        let precio = r.children[2].innerText;
-        datos.push({Producto: producto, Cantidad: cantidad, Precio: precio});
-      });
+        <div class="p-4 md:p-8 max-w-7xl mx-auto">
+            
+            <!-- SECCIÓN: DASHBOARD -->
+            <div id="view-dashboard" class="fade-in block space-y-6">
+                
+                <!-- CABECERA Y FILTROS -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Resumen del Negocio</h2>
+                        <p class="text-sm text-slate-500">Visualiza el rendimiento de tu tienda</p>
+                    </div>
+                    
+                    <!-- FILTRO DE FECHAS -->
+                    <div class="flex flex-wrap items-end gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                        <div class="flex flex-col">
+                            <label class="text-[10px] uppercase font-bold text-slate-400 ml-1">Desde</label>
+                            <input type="date" id="filtro-inicio" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-sm text-slate-600 focus:outline-none focus:border-red-500">
+                        </div>
+                        <div class="flex flex-col">
+                            <label class="text-[10px] uppercase font-bold text-slate-400 ml-1">Hasta</label>
+                            <input type="date" id="filtro-fin" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-sm text-slate-600 focus:outline-none focus:border-red-500">
+                        </div>
+                        <button onclick="cargarReportes()" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-1.5 rounded-lg text-sm font-medium transition-colors h-full mt-auto">
+                            <i class="fas fa-filter mr-1"></i> Filtrar
+                        </button>
+                        <button onclick="limpiarFiltros()" class="text-slate-400 hover:text-red-500 px-2 py-1.5 rounded-lg text-sm transition-colors" title="Limpiar filtro">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- TARJETAS KPI (Mejoradas para Cifras Grandes) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <!-- Ingresos -->
+                    <div class="card p-5 border-t-4 border-red-500 relative group hover:shadow-md transition-shadow">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ingresos Totales</p>
+                        <!-- Contenedor con scroll horizontal oculto para evitar desbordes -->
+                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1">
+                            <p class="text-3xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-ingresos">$0.00</p>
+                        </div>
+                        <div class="absolute right-4 top-4 w-10 h-10 bg-red-50 rounded-full flex items-center justify-center text-red-500 group-hover:scale-110 transition-transform">
+                            <i class="fas fa-dollar-sign text-lg"></i>
+                        </div>
+                    </div>
 
-      fetch("/guardar", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(datos)
-      })
-      .then(res => res.json())
-      .then(resp => alert(resp.mensaje));
-    }
-  </script>
+                    <!-- Ganancia -->
+                    <div class="card p-5 border-t-4 border-emerald-500 relative group hover:shadow-md transition-shadow">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ganancia Neta</p>
+                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1">
+                            <p class="text-3xl font-mono font-bold text-emerald-600 whitespace-nowrap" id="kpi-ganancia">$0.00</p>
+                        </div>
+                        <div class="absolute right-4 top-4 w-10 h-10 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-500 group-hover:scale-110 transition-transform">
+                            <i class="fas fa-coins text-lg"></i>
+                        </div>
+                    </div>
+
+                    <!-- Ventas # -->
+                    <div class="card p-5 border-t-4 border-blue-500 relative group hover:shadow-md transition-shadow">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ventas Realizadas</p>
+                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1">
+                            <p class="text-3xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-ventas">0</p>
+                        </div>
+                        <div class="absolute right-4 top-4 w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:scale-110 transition-transform">
+                            <i class="fas fa-receipt text-lg"></i>
+                        </div>
+                    </div>
+
+                    <!-- Bodega -->
+                    <div class="card p-5 border-t-4 border-orange-400 relative group hover:shadow-md transition-shadow">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Valor Inventario</p>
+                        <div class="overflow-x-auto scrollbar-hide mt-1 pb-1">
+                            <p class="text-3xl font-mono font-bold text-slate-800 whitespace-nowrap" id="kpi-bodega">$0.00</p>
+                        </div>
+                        <div class="absolute right-4 top-4 w-10 h-10 bg-orange-50 rounded-full flex items-center justify-center text-orange-500 group-hover:scale-110 transition-transform">
+                            <i class="fas fa-warehouse text-lg"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Tabla Top Productos -->
+                    <div class="lg:col-span-2 card p-6 flex flex-col">
+                        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-trophy text-yellow-500"></i> Productos Más Vendidos
+                        </h3>
+                        <div class="flex-1 overflow-auto">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-50 text-xs uppercase text-slate-400 font-semibold">
+                                    <tr>
+                                        <th class="p-3 rounded-l-lg">#</th>
+                                        <th class="p-3">Producto</th>
+                                        <th class="p-3 rounded-r-lg text-right">Cantidad</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-top-productos" class="text-sm divide-y divide-slate-100">
+                                    <!-- Llenado por JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Accesos Rápidos -->
+                    <div class="card p-8 flex flex-col justify-center items-center text-center bg-gradient-to-b from-white to-red-50/30 border-red-100">
+                        <div class="w-20 h-20 bg-white shadow-lg rounded-2xl flex items-center justify-center text-3xl text-red-600 mb-6 transform rotate-3 hover:rotate-0 transition-transform duration-300">
+                            <i class="fas fa-rocket"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Acciones Rápidas</h3>
+                        <p class="text-slate-500 text-sm mb-6">Gestiona tu negocio de forma eficiente.</p>
+                        
+                        <div class="flex flex-col w-full gap-3">
+                            <button onclick="cambiarTab('ventas')" class="btn-primary w-full py-3 rounded-xl font-bold shadow-lg shadow-red-200 flex items-center justify-center gap-2">
+                                <i class="fas fa-plus-circle"></i> Nueva Venta
+                            </button>
+                            <button onclick="cambiarTab('inventario')" class="w-full py-3 rounded-xl font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-colors flex items-center justify-center gap-2">
+                                <i class="fas fa-box-open"></i> Ver Inventario
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: VENTAS (POS) -->
+            <div id="view-ventas" class="hidden fade-in space-y-6">
+                <h2 class="text-2xl font-bold text-slate-800">Punto de Venta</h2>
+                
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <!-- Formulario -->
+                    <div class="xl:col-span-2 card p-6 md:p-8">
+                        <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                            <h3 class="text-lg font-bold text-slate-700">Registrar Venta</h3>
+                            <span class="bg-red-100 text-red-600 text-xs font-bold px-2 py-1 rounded-md">NUEVA</span>
+                        </div>
+                        
+                        <form id="form-venta" onsubmit="procesarVenta(event)">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+                                <div class="md:col-span-2">
+                                    <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Producto</label>
+                                    <div class="relative">
+                                        <select id="venta-producto" class="w-full border border-slate-200 rounded-xl p-3.5 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none transition-all appearance-none" required onchange="actualizarPrecioSugerido()">
+                                            <option value="">Cargando...</option>
+                                        </select>
+                                        <div class="absolute right-4 top-4 text-slate-400 pointer-events-none">
+                                            <i class="fas fa-chevron-down"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Cantidad</label>
+                                    <input type="number" id="venta-cantidad" min="1" class="w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-mono" required>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Precio Final ($)</label>
+                                    <input type="number" id="venta-precio" step="0.01" class="w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-bold text-slate-800 font-mono" required>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Cliente</label>
+                                    <input type="text" id="venta-cliente" placeholder="Nombre del cliente" class="w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="text-xs font-bold text-slate-400 uppercase mb-1 block">Dirección / Notas</label>
+                                    <input type="text" id="venta-direccion" placeholder="Opcional" class="w-full border border-slate-200 rounded-xl p-3.5 focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full btn-primary py-4 rounded-xl font-bold text-lg shadow-lg shadow-red-200 flex justify-center items-center gap-3 mt-6">
+                                <i class="fas fa-check-circle"></i> Confirmar Venta
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Panel Info Lateral -->
+                    <div class="card bg-slate-800 text-white p-6 flex flex-col justify-between relative overflow-hidden">
+                        <!-- Decoración de fondo -->
+                        <div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-red-600 rounded-full opacity-10 blur-3xl"></div>
+                        
+                        <div>
+                            <h3 class="font-bold text-red-400 mb-6 flex items-center gap-2"><i class="fas fa-info-circle"></i> Información</h3>
+                            <div class="space-y-4 text-sm text-slate-300">
+                                <p class="flex gap-3 items-start">
+                                    <span class="bg-slate-700 p-1 rounded text-xs mt-0.5"><i class="fas fa-tag"></i></span>
+                                    El precio sugerido se carga automáticamente al elegir un producto.
+                                </p>
+                                <p class="flex gap-3 items-start">
+                                    <span class="bg-slate-700 p-1 rounded text-xs mt-0.5"><i class="fas fa-box"></i></span>
+                                    El stock se actualiza en tiempo real.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="mt-8 pt-8 border-t border-slate-700 text-center">
+                            <p class="text-4xl font-mono font-bold text-white tracking-widest" id="reloj">--:--</p>
+                            <p class="text-xs text-slate-500 mt-2 uppercase tracking-widest">Hora Local</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historial -->
+                <div class="card p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-bold text-slate-800">Historial Reciente</h3>
+                        <button onclick="cargarHistorialVentas()" class="text-sm text-red-600 hover:text-red-800 font-medium flex items-center gap-2 bg-red-50 px-3 py-1.5 rounded-lg transition-colors">
+                            <i class="fas fa-sync-alt"></i> Actualizar
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto max-h-[500px]">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 uppercase text-xs font-semibold sticky top-0 z-10">
+                                <tr>
+                                    <th class="p-4 rounded-l-lg">Fecha</th>
+                                    <th class="p-4">Cliente</th>
+                                    <th class="p-4">Producto</th>
+                                    <th class="p-4 text-center">Cant.</th>
+                                    <th class="p-4 text-right">Total</th>
+                                    <th class="p-4 rounded-r-lg text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-historial-ventas" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN: INVENTARIO -->
+            <div id="view-inventario" class="hidden fade-in space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Inventario</h2>
+                        <p class="text-sm text-slate-500">Gestiona tus existencias</p>
+                    </div>
+                    <button onclick="abrirModalProducto()" class="btn-primary px-5 py-2.5 rounded-xl shadow-md shadow-red-200 flex items-center gap-2 font-medium">
+                        <i class="fas fa-plus"></i> Nuevo Producto
+                    </button>
+                </div>
+                
+                <div class="card overflow-hidden border border-slate-200">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold tracking-wider border-b border-slate-100">
+                                <tr>
+                                    <th class="p-4">Producto</th>
+                                    <th class="p-4 text-center">Stock</th>
+                                    <th class="p-4 text-right">Costo Unit.</th>
+                                    <th class="p-4 text-right">P. Sugerido</th>
+                                    <th class="p-4 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-inventario" class="text-sm divide-y divide-slate-100 font-medium text-slate-600"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- MODALES (Diseño Glassmorphism sutil) -->
+    
+    <!-- Modal Producto -->
+    <div id="modal-producto" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl transform transition-all scale-100">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-slate-800">Producto</h3>
+                <button onclick="cerrarModal('modal-producto')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <form onsubmit="guardarProducto(event)" class="space-y-4">
+                <input type="hidden" id="prod-id">
+                <div>
+                    <label class="text-xs font-bold text-slate-400 uppercase block mb-1">Nombre</label>
+                    <input type="text" id="prod-nombre" class="w-full border border-slate-200 p-3 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 uppercase block mb-1">Stock Inicial</label>
+                        <input type="number" id="prod-cantidad" class="w-full border border-slate-200 p-3 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-mono" required>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 uppercase block mb-1">Costo Compra</label>
+                        <input type="number" id="prod-costo" step="0.01" class="w-full border border-slate-200 p-3 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-mono" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-400 uppercase block mb-1">Precio Venta</label>
+                    <input type="number" id="prod-precio" step="0.01" class="w-full border border-slate-200 p-3 rounded-xl focus:ring-2 focus:ring-red-500/20 focus:border-red-500 outline-none font-mono" required>
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="cerrarModal('modal-producto')" class="flex-1 py-3 rounded-xl text-slate-500 hover:bg-slate-50 font-bold transition-colors">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary py-3 rounded-xl font-bold shadow-lg shadow-red-100">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Editar Venta -->
+    <div id="modal-editar-venta" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Editar Venta</h3>
+            <p class="text-xs text-slate-500 mb-6 bg-blue-50 text-blue-600 p-2 rounded-lg">
+                <i class="fas fa-info-circle mr-1"></i> Edición limitada a datos del cliente y precio.
+            </p>
+            <form onsubmit="guardarEdicionVenta(event)" class="space-y-4">
+                <input type="hidden" id="edit-venta-id">
+                <div>
+                    <label class="text-xs font-bold text-slate-400 uppercase block mb-1">Cliente</label>
+                    <input type="text" id="edit-venta-cliente" class="w-full border border-slate-200 p-3 rounded-xl focus:border-red-500 outline-none">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-400 uppercase block mb-1">Dirección</label>
+                    <input type="text" id="edit-venta-direccion" class="w-full border border-slate-200 p-3 rounded-xl focus:border-red-500 outline-none">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-400 uppercase block mb-1">Precio Total</label>
+                    <input type="number" step="0.01" id="edit-venta-precio" class="w-full border border-slate-200 p-3 rounded-xl font-bold font-mono focus:border-red-500 outline-none">
+                </div>
+                <div class="pt-4 flex gap-3">
+                    <button type="button" onclick="cerrarModal('modal-editar-venta')" class="flex-1 py-3 rounded-xl text-slate-500 hover:bg-slate-50 font-bold">Cancelar</button>
+                    <button type="submit" class="flex-1 btn-primary py-3 rounded-xl font-bold shadow-lg">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LOGICA JS -->
+    <script>
+        let inventarioGlobal = [];
+        
+        // Reloj
+        setInterval(() => {
+            document.getElementById('reloj').innerText = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }, 1000);
+
+        // Navegación
+        function cambiarTab(tabName) {
+            ['dashboard', 'inventario', 'ventas'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                let btn = document.getElementById('btn-' + t);
+                btn.classList.remove('tab-active', 'bg-red-50', 'text-red-600');
+                btn.classList.add('tab-inactive');
+            });
+            document.getElementById('view-' + tabName).classList.remove('hidden');
+            let activeBtn = document.getElementById('btn-' + tabName);
+            activeBtn.classList.add('tab-active', 'bg-red-50', 'text-red-600');
+            activeBtn.classList.remove('tab-inactive');
+
+            if(tabName === 'dashboard') cargarReportes();
+            if(tabName === 'inventario') cargarInventario();
+            if(tabName === 'ventas') { cargarInventarioParaVenta(); cargarHistorialVentas(); }
+        }
+
+        // --- REPORTES CON FILTRO ---
+        function limpiarFiltros() {
+            document.getElementById('filtro-inicio').value = '';
+            document.getElementById('filtro-fin').value = '';
+            cargarReportes();
+        }
+
+        async function cargarReportes() {
+            try {
+                const inicio = document.getElementById('filtro-inicio').value;
+                const fin = document.getElementById('filtro-fin').value;
+                
+                // Construir URL con parametros
+                let url = `/api/reportes?t=${new Date().getTime()}`;
+                if(inicio) url += `&fecha_inicio=${inicio}`;
+                if(fin) url += `&fecha_fin=${fin}`;
+
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Error servidor');
+                const data = await res.json();
+
+                // Formateador seguro para millones
+                const fmt = (num) => {
+                    return '$' + (parseFloat(num) || 0).toLocaleString('es-CO', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                };
+
+                document.getElementById('kpi-ingresos').innerText = fmt(data.total_ingresos);
+                document.getElementById('kpi-ganancia').innerText = fmt(data.total_ganancia);
+                document.getElementById('kpi-ventas').innerText = data.ventas_totales;
+                // El valor de bodega no cambia con fechas, es el stock actual
+                document.getElementById('kpi-bodega').innerText = fmt(data.valor_inventario);
+                
+                // Top productos
+                const tbody = document.getElementById('tabla-top-productos');
+                tbody.innerHTML = '';
+                if(data.top_productos.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-slate-400 text-sm">No hay datos en este periodo</td></tr>';
+                } else {
+                    data.top_productos.forEach((p, index) => {
+                        tbody.innerHTML += `
+                            <tr class="hover:bg-slate-50 transition-colors">
+                                <td class="p-3">
+                                    <span class="w-6 h-6 rounded-full bg-red-100 text-red-600 text-xs font-bold flex items-center justify-center">${index+1}</span>
+                                </td>
+                                <td class="p-3 text-slate-700 font-medium">${p.Producto}</td>
+                                <td class="p-3 text-right font-mono font-bold text-slate-600">${p.Cantidad}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // --- INVENTARIO ---
+        async function cargarInventario() {
+            const res = await fetch('/api/inventario');
+            const data = await res.json();
+            inventarioGlobal = data;
+            const tbody = document.getElementById('tabla-inventario');
+            tbody.innerHTML = '';
+            data.forEach(item => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition-colors group">
+                        <td class="p-4 font-medium text-slate-700">${item.Producto}</td>
+                        <td class="p-4 text-center">
+                            <span class="${item.Cantidad < 5 ? 'bg-red-100 text-red-700 ring-1 ring-red-200' : 'bg-emerald-100 text-emerald-700 ring-1 ring-emerald-200'} px-2.5 py-0.5 rounded-full text-xs font-bold">
+                                ${item.Cantidad}
+                            </span>
+                        </td>
+                        <td class="p-4 text-right text-slate-500 font-mono text-xs">$${parseFloat(item.Costo_Compra).toLocaleString('es-CO')}</td>
+                        <td class="p-4 text-right font-bold text-slate-700 font-mono">$${parseFloat(item.Precio_Venta_Sugerido).toLocaleString('es-CO')}</td>
+                        <td class="p-4 text-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick='editarProducto(${JSON.stringify(item)})' class="text-blue-500 hover:bg-blue-50 p-2 rounded-lg mx-1"><i class="fas fa-pen"></i></button>
+                            <button onclick="borrarProducto(${item.ID})" class="text-red-400 hover:bg-red-50 p-2 rounded-lg mx-1"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        
+        async function guardarProducto(e) {
+            e.preventDefault();
+            const data = {
+                ID: document.getElementById('prod-id').value,
+                Producto: document.getElementById('prod-nombre').value,
+                Cantidad: document.getElementById('prod-cantidad').value,
+                Costo_Compra: document.getElementById('prod-costo').value,
+                Precio_Venta_Sugerido: document.getElementById('prod-precio').value
+            };
+            await fetch('/api/inventario', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+            cerrarModal('modal-producto');
+            cargarInventario();
+        }
+        function editarProducto(item) {
+            document.getElementById('prod-id').value = item.ID;
+            document.getElementById('prod-nombre').value = item.Producto;
+            document.getElementById('prod-cantidad').value = item.Cantidad;
+            document.getElementById('prod-costo').value = item.Costo_Compra;
+            document.getElementById('prod-precio').value = item.Precio_Venta_Sugerido;
+            document.getElementById('modal-producto').classList.remove('hidden');
+        }
+        async function borrarProducto(id) {
+            if(!confirm("¿Eliminar producto permanentemente?")) return;
+            await fetch('/api/borrar_producto', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ID: id})});
+            cargarInventario();
+        }
+
+        // --- VENTAS ---
+        async function cargarInventarioParaVenta() {
+            const res = await fetch('/api/inventario');
+            const data = await res.json();
+            inventarioGlobal = data;
+            const select = document.getElementById('venta-producto');
+            select.innerHTML = '<option value="">Seleccione producto...</option>';
+            data.forEach(item => {
+                if(item.Cantidad > 0) {
+                    select.innerHTML += `<option value="${item.ID}">${item.Producto} (Stock: ${item.Cantidad})</option>`;
+                }
+            });
+        }
+        function actualizarPrecioSugerido() {
+            const id = parseInt(document.getElementById('venta-producto').value);
+            const item = inventarioGlobal.find(p => p.ID === id);
+            if(item) document.getElementById('venta-precio').value = item.Precio_Venta_Sugerido;
+        }
+        async function procesarVenta(e) {
+            e.preventDefault();
+            const data = {
+                ID_Producto: document.getElementById('venta-producto').value,
+                Cantidad: document.getElementById('venta-cantidad').value,
+                Precio_Venta_Real: document.getElementById('venta-precio').value,
+                Cliente: document.getElementById('venta-cliente').value,
+                Direccion: document.getElementById('venta-direccion').value
+            };
+            const res = await fetch('/api/vender', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+            const result = await res.json();
+            if(res.ok) {
+                alert("✅ Venta Registrada");
+                document.getElementById('form-venta').reset();
+                cargarInventarioParaVenta();
+                cargarHistorialVentas();
+            } else {
+                alert("❌ " + result.error);
+            }
+        }
+        async function cargarHistorialVentas() {
+            const res = await fetch('/api/ventas');
+            const data = await res.json();
+            const tbody = document.getElementById('tabla-historial-ventas');
+            tbody.innerHTML = '';
+            data.forEach(v => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="p-4 text-slate-500 text-xs whitespace-nowrap">${v.Fecha.substring(0,16)}</td>
+                        <td class="p-4 font-medium text-slate-700">${v.Cliente || '-'}</td>
+                        <td class="p-4 text-slate-600">${v.Producto}</td>
+                        <td class="p-4 text-center font-mono font-bold">${v.Cantidad}</td>
+                        <td class="p-4 text-right text-red-600 font-mono font-bold whitespace-nowrap">$${parseFloat(v.Total_Venta).toLocaleString('es-CO', {minimumFractionDigits: 2})}</td>
+                        <td class="p-4 text-center whitespace-nowrap">
+                            <button onclick='abrirModalEditarVenta(${JSON.stringify(v)})' class="text-blue-500 hover:bg-blue-50 p-2 rounded-lg"><i class="fas fa-pen"></i></button>
+                            <button onclick="borrarVenta(${v.ID_Venta})" class="text-red-400 hover:bg-red-50 p-2 rounded-lg"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        async function borrarVenta(id) {
+            if(!confirm("¿Anular venta? El stock será devuelto.")) return;
+            const res = await fetch('/api/borrar_venta', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ID_Venta: id})});
+            if(res.ok) { cargarHistorialVentas(); cargarInventarioParaVenta(); }
+        }
+        function abrirModalEditarVenta(venta) {
+            document.getElementById('edit-venta-id').value = venta.ID_Venta;
+            document.getElementById('edit-venta-cliente').value = venta.Cliente;
+            document.getElementById('edit-venta-direccion').value = venta.Direccion;
+            document.getElementById('edit-venta-precio').value = venta.Precio_Venta_Real;
+            document.getElementById('modal-editar-venta').classList.remove('hidden');
+        }
+        async function guardarEdicionVenta(e) {
+            e.preventDefault();
+            const data = {
+                ID_Venta: document.getElementById('edit-venta-id').value,
+                Cliente: document.getElementById('edit-venta-cliente').value,
+                Direccion: document.getElementById('edit-venta-direccion').value,
+                Precio_Venta_Real: document.getElementById('edit-venta-precio').value
+            };
+            await fetch('/api/editar_venta', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+            cerrarModal('modal-editar-venta');
+            cargarHistorialVentas();
+        }
+
+        function abrirModalProducto() { document.getElementById('form-venta').reset(); document.getElementById('modal-producto').classList.remove('hidden'); }
+        function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // Init
+        cargarReportes();
+    </script>
 </body>
 </html>
