@@ -801,7 +801,12 @@
             Swal.fire({icon: 'success', title: 'Venta Actualizada', timer: 1500, showConfirmButton: false});
         }
         
-        function abrirModalProducto() { document.getElementById('form-producto').reset(); document.getElementById('modal-producto').classList.remove('hidden'); previewImagen(""); }
+        function abrirModalProducto() { 
+            document.getElementById('form-producto').reset(); 
+            document.getElementById('prod-id').value = "";
+            document.getElementById('modal-producto').classList.remove('hidden'); 
+            previewImagen(""); 
+        }
         function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
         function limpiarFiltros() { document.getElementById('filtro-inicio').value=''; document.getElementById('filtro-fin').value=''; cargarReportes(); }
 
