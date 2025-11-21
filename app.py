@@ -8,9 +8,11 @@ from datetime import datetime, timedelta
 app = Flask(__name__)
 ARCHIVO = "base_datos_pami.xlsx"
 
+
 # --- CONFIGURACIÓN ---
 COLS_PRODUCTOS = ["ID", "Producto", "Cantidad", "Costo_Compra", "Precio_Venta_Sugerido", "Imagen"]
 COLS_VENTAS = ["ID_Venta", "Ticket_Ref", "Fecha", "ID_Producto", "Producto", "Cantidad", "Precio_Venta_Real", "Total_Venta", "Ganancia", "Cliente", "Direccion"]
+
 
 # --- UTILIDADES ---
 def limpiar_para_json(df):
@@ -76,6 +78,10 @@ def guardar_datos(df, hoja):
 # --- RUTAS ---
 @app.route("/")
 def index(): return render_template("index.html")
+
+@app.route('/inventario')
+def inventario():
+    return render_template('inventario.html')
 
 @app.route("/api/inventario", methods=["GET", "POST"])
 def api_inventario():
