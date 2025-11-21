@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PAMI | Sistema de Gestión</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -389,26 +389,75 @@
             if(tabName === 'ventas') { cargarInventarioParaVenta(); cargarHistorialVentas(); }
         }
 
-        // --- TICKET ---
+        // --- TICKET MEJORADO CON FONDO BLANCO/HUESO CLARO ---
         function imprimirTicketCarrito(items, ticketRef, total, cliente) {
             const fecha = new Date().toLocaleString('es-CO');
             const ticketContainer = document.createElement('div');
-            ticketContainer.style.cssText = "position:absolute;top:-9999px;left:-9999px;width:320px;background:#fff;font-family:'Courier New',monospace;padding:15px;border:1px solid #eee;";
+            ticketContainer.style.cssText = "position:absolute;top:-9999px;left:-9999px;width:320px;background:#fefefe;font-family:'Inter', sans-serif;padding:20px;border-radius:12px;color:#333;box-shadow:0 10px 25px rgba(0,0,0,0.1);border:1px solid #e5e5e5;";
+            
             let itemsHtml = '';
             items.forEach(item => {
-                itemsHtml += `<tr><td style="padding-top:5px;">${item.Cantidad}</td><td>${item.Producto}</td><td style="text-align:right;">$${parseFloat(item.Total_Venta).toLocaleString('es-CO')}</td></tr>`;
+                itemsHtml += `
+                    <tr>
+                        <td style="padding:8px 0;font-size:12px;border-bottom:1px dashed #e5e5e5;">
+                            <div style="display:flex;justify-content:space-between;">
+                                <span>${item.Cantidad}x ${item.Producto}</span>
+                                <span style="font-weight:bold;color:#dc2626;">$${parseFloat(item.Total_Venta).toLocaleString('es-CO')}</span>
+                            </div>
+                        </td>
+                    </tr>`;
             });
+            
             ticketContainer.innerHTML = `
-                <div style="text-align:center;"><h2 style="margin:0;font-size:22px;font-weight:bold;">PAMI STORE</h2><p style="margin:5px 0;font-size:14px;">NIT: 900.123.456-7<br>Tel: 300 123 4567</p></div>
-                <div style="border-top:2px dashed #000;margin:12px 0;"></div>
-                <p style="font-size:14px;"><strong>Ref:</strong> ${ticketRef}<br><strong>Fecha:</strong> ${fecha}<br><strong>Cliente:</strong> ${cliente || 'Mostrador'}</p>
-                <table style="width:100%;border-collapse:collapse;margin-top:10px;"><tr><th style="text-align:left;border-bottom:2px solid #000;">Cant</th><th style="text-align:left;border-bottom:2px solid #000;">Prod</th><th style="text-align:right;border-bottom:2px solid #000;">Total</th></tr>${itemsHtml}</table>
-                <div style="border-top:2px dashed #000;margin:12px 0;"></div>
-                <div style="display:flex;justify-content:space-between;font-size:20px;font-weight:bold;margin-top:5px;"><span>TOTAL:</span><span>$${parseFloat(total).toLocaleString('es-CO')}</span></div>
-                <div style="text-align:center;margin-top:15px;"><p>¡Gracias por su compra!</p></div>
+                <div style="text-align:center;margin-bottom:15px;padding-bottom:15px;border-bottom:2px solid #dc2626;">
+                    <div style="background:#dc2626;width:60px;height:60px;border-radius:12px;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(220,38,38,0.2);">
+                        <div style="font-size:24px;font-weight:bold;color:white;">P</div>
+                    </div>
+                    <h2 style="margin:0;font-size:22px;font-weight:bold;letter-spacing:1px;color:#333;">PAMI STORE</h2>
+                    <p style="margin:5px 0;font-size:12px;color:#666;">NIT: 900.123.456-7<br>Tel: 300 123 4567</p>
+                </div>
+                
+                <div style="font-size:12px;margin-bottom:10px;background:#f8f8f8;padding:10px;border-radius:8px;">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+                        <span style="color:#666;">Ref:</span>
+                        <span style="font-weight:bold;">${ticketRef}</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+                        <span style="color:#666;">Fecha:</span>
+                        <span>${fecha}</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;">
+                        <span style="color:#666;">Cliente:</span>
+                        <span>${cliente || 'Mostrador'}</span>
+                    </div>
+                </div>
+                
+                <table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;">
+                    <tr>
+                        <th style="text-align:left;padding-bottom:8px;border-bottom:1px solid #ddd;color:#666;">Producto</th>
+                        <th style="text-align:right;padding-bottom:8px;border-bottom:1px solid #ddd;color:#666;">Total</th>
+                    </tr>
+                    ${itemsHtml}
+                </table>
+                
+                <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:bold;margin-top:15px;padding-top:15px;border-top:2px solid #dc2626;">
+                    <span>TOTAL:</span>
+                    <span style="color:#dc2626;">$${parseFloat(total).toLocaleString('es-CO')}</span>
+                </div>
+                
+                <div style="text-align:center;margin-top:15px;font-size:11px;color:#666;padding-top:15px;border-top:1px dashed #e5e5e5;">
+                    <p>¡Gracias por su compra!</p>
+                    <p style="margin-top:5px;">Vuelva pronto</p>
+                </div>
             `;
+            
             document.body.appendChild(ticketContainer);
-            html2canvas(ticketContainer, { scale: 2, backgroundColor: null }).then(canvas => {
+            html2canvas(ticketContainer, { 
+                scale: 2, 
+                backgroundColor: null,
+                logging: false,
+                useCORS: true
+            }).then(canvas => {
                 const link = document.createElement('a');
                 link.download = `ticket_${ticketRef}.png`;
                 link.href = canvas.toDataURL("image/png");
@@ -418,11 +467,10 @@
         }
 
         function imprimirTicket(venta) {
-             imprimirTicketCarrito([venta], venta.Ticket_Ref || venta.ID_Venta, venta.Total_Venta, venta.Cliente);
+            imprimirTicketCarrito([venta], venta.Ticket_Ref || venta.ID_Venta, venta.Total_Venta, venta.Cliente);
         }
 
-        // --- CARRITO ---
-       // --- CARRITO CON VALIDACIÓN DE STOCK PREVIA ---
+        // --- CARRITO CON VALIDACIÓN DE STOCK PREVIA ---
         function agregarAlCarrito(e) {
             e.preventDefault();
             
